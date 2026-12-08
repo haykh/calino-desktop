@@ -1,0 +1,26 @@
+{
+  "name": "calino",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "tauri": "tauri",
+    "dev:web": "pnpm --dir upstream install && pnpm --dir upstream dev",
+    "build:web": "pnpm --dir upstream install --frozen-lockfile && pnpm --dir upstream build && node shim/patch-csp.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.26.0",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.26.0",
+  "type": "module",
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}

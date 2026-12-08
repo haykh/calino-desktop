@@ -1,0 +1,47 @@
+name: build
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        {
+          description: Upstream tag/branch/commit,
+          required: true,
+          default: main,
+        }
+permissions:
+  contents: write # tauri-action creates the release and uploads assets
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: true }
+      - run: git -C upstream fetch origin ${{ inputs.upstream_ref }} && git -C upstream checkout FETCH_HEAD
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - uses: pnpm/action-setup@v4 # version comes from packageManager in package.json
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: pnpm install --frozen-lockfile
+      - uses: tauri-apps/tauri-action@v0
+        id: tauri
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        with:
+          tagName: v__VERSION__
+          releaseName: Calino Desktop v__VERSION__
+          releaseDraft: true
+      - if: runner.os == 'Windows'
+        shell: bash
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          version="${{ steps.tauri.outputs.appVersion }}"
+          portable="Calino_${version}_x64-portable.exe"
+          cp src-tauri/target/release/Calino.exe "$portable"
+          gh release upload "v${version}" "$portable" --clobber --repo "${{ github.repository }}"
